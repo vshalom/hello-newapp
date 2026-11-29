@@ -12,8 +12,8 @@ import threading
 app = Flask(__name__)
 
 APP_INFO = {
-    "git_repo": "https://github.com/elevy99927/hello-newapp/tree/argo-solution",
-    "git_ops": "https://github.com/elevy99927/argo-demo-repo/tree/application",
+    "git_repo": "https://github.com/vshalom/hello-newapp/tree/Parameters",
+    "git_ops": "https://github.com/vshalom/gitops",
     "author": "Eyal Levy",
     "email": "eyal@levys.co.il",
 }

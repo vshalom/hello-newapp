@@ -4,7 +4,7 @@ Flask demo app with Prometheus metrics, built by Jenkins and deployed with GitOp
 
 ```
 Jenkins ─► docker build (dind) ─► push docker.io/<user>/helloworld:<BUILD_NUMBER> + :latest
-        └► helm template ./chart ─► commit to elevy99927-demos/gitops
+        └► helm template ./chart ─► commit to vshalom/gitops
                                     systems/<DEPARTMENT>/<ENV>/<user>.yaml ─► Argo CD
 ```
 
@@ -24,7 +24,7 @@ The first run of a new job uses the defaults; after it, Jenkins shows the parame
 | ID | Kind | Value |
 |----|------|-------|
 | `docker-cred` | Username with password | `<user>` + a Docker Hub access token |
-| `github-token` | Username with password | `elevy99927-demos` + a GitHub token with write access to the gitops repo |
+| `github-token` | Username with password | `vshalom` + a GitHub token with write access to the gitops repo |
 
 ## Build agent requirements
 

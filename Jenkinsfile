@@ -1,6 +1,6 @@
 // GitOps flow: build the image (docker-in-docker), push tags <BUILD_NUMBER> + latest,
 // render the Helm chart, and commit the rendered manifests to
-//   https://github.com/elevy99927-demos/gitops  ->  systems/<DEPARTMENT>/<ENV>/<user>.yaml
+//   https://github.com/vshalom/gitops  ->  systems/<DEPARTMENT>/<ENV>/<user>.yaml
 // Argo CD (ApplicationSet/systems-manifests.yaml) deploys that file.
 //
 // Build agent: privileged docker-in-docker. It runs on any Kubernetes that allows privileged pods
@@ -24,12 +24,12 @@ def envName     = params.ENV ?: 'dev'
 def department  = params.DEPARTMENT ?: 'hr'
 def serviceMon  = params.SERVICE_MONITOR ? 'true' : 'false'
 def storageDrv  = params.DIND_STORAGE_DRIVER ?: 'overlay2'
-def gitopsRepo  = "github.com/elevy99927-demos/gitops.git"
-def gitopsFile  = "systems/${department}/${envName}/${user}.yaml"
+def gitopsRepo  = "github.com/vshalom/gitops.git"
+def gitopsFile  = "systems/${department}/${envName}/${appname}.yaml"
 
 podTemplate(containers: [
       containerTemplate(name: 'jnlp', image: 'jenkins/inbound-agent', ttyEnabled: true),
-      containerTemplate(name: 'deployer', image: 'elevy99927/k8s-deployer:latest', command: 'cat', ttyEnabled: true),
+      containerTemplate(name: 'deployer', image: 'vshalom/k8s-deployer:1', command: 'cat', ttyEnabled: true),
       // docker-in-docker: this container runs dockerd; the sh steps below run the docker CLI in it
       containerTemplate(name: 'docker', image: 'docker:27-dind', privileged: true,
                         args: "--storage-driver=${storageDrv}",
@@ -43,7 +43,7 @@ podTemplate(containers: [
   ])  {
     // Credentials come from Jenkins (Manage Jenkins -> Credentials), not from Kubernetes secrets:
     //   vshalom-dockerhub  : Username with password - <user> + Docker Hub access token
-    //   github-token : Username with password - elevy99927-demos + GitHub token (write access to gitops)
+    //   github-token : Username with password - vshalom + GitHub token (write access to gitops)
     node(POD_LABEL) {
         stage('checkout') {
             container('jnlp') {
@@ -93,7 +93,7 @@ podTemplate(containers: [
                     git clone https://\${GIT_USER}:\${GIT_TOKEN}@${gitopsRepo} gitops
                     cd gitops
                     git config user.name  "Jenkins (${user})"
-                    git config user.email "elevy99927-demos@users.noreply.github.com"
+                    git config user.email "vshalom@gmail.com"
 
                     helm template ${user} "${env.WORKSPACE}/chart" \\
                         --set image.repository=${appimage} \\
@@ -130,7 +130,7 @@ podTemplate(containers: [
                     git clone https://\${GIT_USER}:\${GIT_TOKEN}@${gitopsRepo} gitops
                     cd gitops
                     git config user.name  "Jenkins (${user})"
-                    git config user.email "elevy99927-demos@users.noreply.github.com"
+                    git config user.email "vshalom@gmail.com"
 
                     mkdir -p dashboards
                     sed -e 's/\${DS_PROMETHEUS}/prometheus/g' \\

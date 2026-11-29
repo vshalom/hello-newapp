@@ -22,4 +22,4 @@
 ---
 
 Back to Helm Tutorial:
-https://github.com/elevy99927/k8s/tree/main/helm
+https://helm.sh/docs/
