@@ -26,6 +26,7 @@ def serviceMon  = params.SERVICE_MONITOR ? 'true' : 'false'
 def storageDrv  = params.DIND_STORAGE_DRIVER ?: 'overlay2'
 def gitopsRepo  = "github.com/vshalom/gitops.git"
 def gitopsFile  = "systems/${department}/${envName}/${appname}.yaml"
+def dashFile    = "systems/${department}/${envName}/${appname}-dashboard.yaml"
 
 podTemplate(containers: [
       containerTemplate(name: 'jnlp', image: 'jenkins/inbound-agent', ttyEnabled: true),
@@ -166,18 +167,28 @@ podTemplate(containers: [
                     git config user.name  "Jenkins (${user})"
                     git config user.email "vshalom@gmail.com"
 
-                    mkdir -p dashboards
-                    sed -e 's/\${DS_PROMETHEUS}/prometheus/g' \\
-                        -e 's/"uid": "python-app-metrics"/"uid": "${user}-${appname}"/' \\
-                        -e 's/"title": "Python App Metrics"/"title": "${appname} Metrics (${user})"/' \\
-                        "${env.WORKSPACE}/grafana-dashboard.json" > dashboards/${user}-${appname}.json
+                    mkdir -p systems/${department}/${envName}
+                    {
+                        echo "apiVersion: v1"
+                        echo "kind: ConfigMap"
+                        echo "metadata:"
+                        echo "  name: ${appname}-dashboard"
+                        echo "  labels:"
+                        echo '    grafana_dashboard: "1"'
+                        echo "data:"
+                        echo "  ${appname}.json: |"
+                        sed -e 's/\${DS_PROMETHEUS}/prometheus/g' \\
+                            -e 's/"uid": "python-app-metrics"/"uid": "${user}-${appname}"/' \\
+                            -e 's/"title": "Python App Metrics"/"title": "${appname} Metrics (${user})"/' \\
+                            "${env.WORKSPACE}/grafana-dashboard.json" | sed 's/^/    /'
+                    } > ${dashFile}
 
-                    git add dashboards/${user}-${appname}.json
+                    git add ${dashFile}
                     if git diff --cached --quiet; then
                         echo "Dashboard unchanged - nothing to commit"
                         exit 0
                     fi
-                    git commit -m "Add/update Grafana dashboard for ${appname} (build ${env.BUILD_NUMBER})"
+                    git commit -m "Add/update Grafana dashboard ConfigMap for ${appname} (build ${env.BUILD_NUMBER})"
 
                     for i in 1 2 3 4 5; do
                         if git push origin HEAD:main; then exit 0; fi
