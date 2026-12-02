@@ -1,4 +1,5 @@
 FROM alpine:3.19
+RUN apk upgrade --no-cache
 
 RUN apk add --no-cache \
     curl \

@@ -69,6 +69,38 @@ podTemplate(containers: [
             }
         }
 
+        // smoke test: run the image and check that the app answers on /metrics, before anything is pushed
+        stage('test') {
+            container('docker') {
+                sh """#!/bin/sh
+                    set -e
+                    trap 'docker rm -f smoke-${apptag} >/dev/null 2>&1 || true' EXIT
+                    docker run -d --name smoke-${apptag} ${appimage}:${apptag}
+                    for i in \$(seq 1 15); do
+                        if docker exec smoke-${apptag} curl -sf http://localhost:8000/metrics >/dev/null; then
+                            echo "smoke test passed"
+                            exit 0
+                        fi
+                        sleep 2
+                    done
+                    echo "app did not answer on /metrics"
+                    docker logs smoke-${apptag}
+                    exit 1
+                """
+            }
+        }
+
+        // security scan: fail the build on HIGH/CRITICAL (with a fix available) before the image reaches Docker Hub
+        stage('scan') {
+            container('docker') {
+                sh """
+                    docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \\
+                      aquasec/trivy:0.56.2 image --exit-code 1 --scanners vuln \\
+                      --severity HIGH,CRITICAL --ignore-unfixed ${appimage}:${apptag}
+                """
+            }
+        }
+
         stage('push') {
             container('docker') {
                 // TAGS: <BUILD_NUMBER> (immutable, deployed by GitOps) and latest
