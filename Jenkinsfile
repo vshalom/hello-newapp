@@ -12,7 +12,8 @@ properties([
     choice(name: 'ENV', choices: ['dev', 'qa', 'prd'], description: 'Environment folder: systems/<DEPARTMENT>/<ENV>/'),
     string(name: 'DEPARTMENT', defaultValue: 'hr', description: 'Department folder: hr, finance, legal, digital, devops'),
     booleanParam(name: 'SERVICE_MONITOR', defaultValue: false, description: 'Render the ServiceMonitor (needs the Prometheus Operator CRDs in the cluster)'),
-    choice(name: 'DIND_STORAGE_DRIVER', choices: ['overlay2', 'vfs'], description: 'dind storage driver: overlay2 (fast). Use vfs only if overlay2 fails on your nodes (slow, uses more disk)')
+    choice(name: 'DIND_STORAGE_DRIVER', choices: ['overlay2', 'vfs'], description: 'dind storage driver: overlay2 (fast). Use vfs only if overlay2 fails on your nodes (slow, uses more disk)'),
+    booleanParam(name: 'FORCE_FAIL', defaultValue: false, description: 'Fail the build on purpose before the push, to test the Slack alert')
   ])
 ])
 
@@ -27,6 +28,7 @@ def storageDrv  = params.DIND_STORAGE_DRIVER ?: 'overlay2'
 def gitopsRepo  = "github.com/vshalom/gitops.git"
 def gitopsFile  = "systems/${department}/${envName}/${appname}.yaml"
 def dashFile    = "systems/${department}/${envName}/${appname}-dashboard.yaml"
+def jenkinsUi   = "http://192.168.133.131:32707"   // browser address of this Jenkins, for links in Slack
 
 podTemplate(containers: [
       containerTemplate(name: 'jnlp', image: 'jenkins/inbound-agent', ttyEnabled: true),
@@ -46,6 +48,7 @@ podTemplate(containers: [
     //   vshalom-dockerhub  : Username with password - <user> + Docker Hub access token
     //   github-token : Username with password - vshalom + GitHub token (write access to gitops)
     node(POD_LABEL) {
+      try {
         stage('checkout') {
             container('jnlp') {
                 sh '/usr/bin/git config --global http.sslVerify false'
@@ -72,6 +75,9 @@ podTemplate(containers: [
 
         // smoke test: run the image and check that the app answers on /metrics, before anything is pushed
         stage('test') {
+            if (params.FORCE_FAIL) {
+                error('FORCE_FAIL is set: failing on purpose before the push')
+            }
             container('docker') {
                 sh """#!/bin/sh
                     set -e
@@ -201,5 +207,28 @@ podTemplate(containers: [
                 }
             }
         }
+      } catch (err) {
+        currentBuild.result = 'FAILURE'
+        throw err
+      } finally {
+        // Slack message on success and on failure. The Incoming Webhook URL is the Jenkins secret text "slack-webhook".
+        // A problem with Slack never fails the build.
+        def ok      = (currentBuild.result == null || currentBuild.result == 'SUCCESS')
+        def color   = ok ? 'good' : 'danger'
+        def icon    = ok ? ':white_check_mark:' : ':x:'
+        def status  = ok ? 'succeeded' : 'FAILED'
+        def link    = "${jenkinsUi}/job/${env.JOB_NAME.replace(' ', '%20')}/${env.BUILD_NUMBER}/"
+        def message = "${icon} ${appname} build #${env.BUILD_NUMBER} ${status} - image ${appimage}:${apptag}, ${department}/${envName} - ${link}"
+        try {
+            container('deployer') {
+                withCredentials([string(credentialsId: 'slack-webhook', variable: 'SLACK_WEBHOOK')]) {
+                    writeFile file: 'slack.json', text: '{"attachments":[{"color":"' + color + '","text":"' + message + '"}]}'
+                    sh 'curl -sS -X POST -H "Content-type: application/json" --data @slack.json "$SLACK_WEBHOOK"'
+                }
+            }
+        } catch (e) {
+            echo "Slack notification failed: ${e.message}"
+        }
+      }
     }
   }
