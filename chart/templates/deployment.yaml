@@ -17,4 +17,7 @@ spec:
         image: {{ .Values.image.repository}}:{{ .Values.image.tag }} #from values
         ports:
         - containerPort: {{ .Values.pod.target_port }}
+        envFrom:
+        - configMapRef:
+            name: {{ .Release.Name }}-cm
 

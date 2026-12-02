@@ -24,3 +24,8 @@ serviceMonitor:
     app: monitoring
   interval: "30s"
   path: "/metrics"
+
+ingress:
+  enabled: true
+  className: traefik
+  path: /

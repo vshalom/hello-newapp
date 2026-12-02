@@ -5,6 +5,7 @@ from prometheus_client import (
     REGISTRY
 )
 from prometheus_client.core import GaugeMetricFamily, CounterMetricFamily
+import os
 import time
 import random
 import threading
@@ -182,7 +183,8 @@ if __name__ == '__main__':
     traffic_thread = threading.Thread(target=simulate_traffic, daemon=True)
     traffic_thread.start()
 
-    print("Starting server on port 8000...")
-    print("App info at http://localhost:8000/")
-    print("Metrics at http://localhost:8000/metrics")
-    app.run(host='0.0.0.0', port=8000)
+    port = int(os.environ.get("PORT", 8000))
+    print(f"Starting server on port {port}...")
+    print(f"App info at http://localhost:{port}/")
+    print(f"Metrics at http://localhost:{port}/metrics")
+    app.run(host='0.0.0.0', port=port)

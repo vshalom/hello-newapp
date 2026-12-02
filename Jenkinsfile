@@ -95,7 +95,9 @@ podTemplate(containers: [
                     git config user.name  "Jenkins (${user})"
                     git config user.email "vshalom@gmail.com"
 
-                    helm template ${user} "${env.WORKSPACE}/chart" \\
+                    mkdir -p systems/${department}/${envName}
+
+                    helm template ${appname} "${env.WORKSPACE}/chart" \\
                         --set image.repository=${appimage} \\
                         --set image.tag=${apptag} \\
                         --set serviceMonitor.enabled=${serviceMon} \\
