@@ -1,9 +1,9 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  PORT: {{ .Values.pod.target_port | quote }}
   name: {{ .Release.Name }}-cm
 data:
+  PORT: {{ .Values.pod.target_port | quote }}
   dbname: {{ .Values.database_prod.dbname | upper | quote}}
   dbtable: {{ .Values.database_prod.dbtable }}
   k8s: {{ .Capabilities.KubeVersion }}
