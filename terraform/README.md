@@ -51,14 +51,17 @@ address, set `allowed_cidr` (for example `-var allowed_cidr=203.0.113.0/24`). If
 The code defaults to `us-east-1`, as the task requires (`region` and `availability_zone` variables). The AWS
 account I used is a member of an AWS Organization whose service control policy denies EC2 calls in every region
 except `eu-north-1` (`explicit deny in a service control policy`, checked with `describe-vpcs` in five regions).
-I therefore ran it with a local, git-ignored `terraform.tfvars`:
+I therefore ran it with the `terraform.tfvars` file that is committed next to the code (it holds only the
+region and the zone, nothing secret):
 
 ```hcl
 region            = "eu-north-1"
 availability_zone = "eu-north-1a"
 ```
 
-Nothing else changes between regions: the AMI, VPC and subnet are looked up with data sources.
+Nothing else changes between regions: the AMI, VPC and subnet are looked up with data sources. For the AWS
+Academy lab (or any account without the restriction) edit `terraform.tfvars` to `us-east-1` / `us-east-1a`, as the
+comment in the file says, or delete the file to use the defaults.
 
 ## Docker and Docker Compose (manual, over SSH)
 
@@ -116,6 +119,7 @@ terraform destroy
 ## Notes
 
 - The Terraform state contains the generated private key (this is how `tls_private_key` works). `*.tfstate`,
-  `*.pem` and `terraform.tfvars` are in `.gitignore` and must never be committed.
+  `*.pem` are in `.gitignore` and must never be committed. `terraform.tfvars` is committed on purpose, so keep only
+non-secret values in it.
 - The `t3.micro` is enough for Docker. For Kubernetes and Argo CD (bonus) use `t3.medium` or larger
   (`-var instance_type=t3.medium`).

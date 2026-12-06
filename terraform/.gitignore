@@ -7,9 +7,8 @@ crash.log
 *.tfstate
 *.tfstate.*
 
-# The private SSH key and local variable files
+# The private SSH key. terraform.tfvars is committed on purpose: it holds only the region and the zone
 *.pem
-terraform.tfvars
 *.auto.tfvars
 
 # Evidence files may contain the instance IP
