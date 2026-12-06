@@ -86,6 +86,27 @@ docker run -d --name web -p 80:80 nginx:alpine
 curl -I http://<public_ip>/      # from my computer
 ```
 
+## Deploy the application on the instance
+
+With Docker installed, the instance is ready for containers. The image built by the Jenkins pipeline of this
+repository (docker build, smoke test and Trivy scan before the push) can run on it:
+
+```bash
+docker rm -f web                      # remove the nginx test container
+docker run -d --name onboardflow --restart unless-stopped -p 80:8000 vshalom/onboardflow:18
+```
+
+The application listens on port 8000 (the `PORT` variable); the security group opens port 80 to my IP, so the
+container publishes `80:8000`. `--restart unless-stopped` starts it again after a reboot. Then, from my computer:
+
+```bash
+curl http://<public_ip>/            # the application page
+curl http://<public_ip>/metrics     # Prometheus metrics
+```
+
+On the cluster side the same image is deployed by Argo CD from the gitops repository; here it is started by hand
+to show that the instance is a working base for containerized applications.
+
 ## Clean up
 
 ```bash

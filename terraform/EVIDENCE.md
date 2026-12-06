@@ -89,3 +89,26 @@ Inbound rules open to 0.0.0.0/0: 0
 ```
 Name: builder   Type: t3.micro   State: running   AZ: eu-north-1a
 ```
+
+## 7. The application running on the instance
+
+The nginx test container was replaced by the application image built by the Jenkins pipeline:
+
+```
+$ docker rm -f web
+$ docker run -d --name onboardflow --restart unless-stopped -p 80:8000 vshalom/onboardflow:18
+$ docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.Status}}"
+NAMES         IMAGE                    PORTS                                   STATUS
+onboardflow   vshalom/onboardflow:18   0.0.0.0:80->8000/tcp, :::80->8000/tcp   Up 5 seconds
+```
+
+From my computer (the only address the security group allows):
+
+```
+$ curl -o /dev/null -w "%{http_code}" http://<instance-ip>/
+200            -> page "Sample Counters"
+$ curl -o /dev/null -w "%{http_code}" http://<instance-ip>/metrics
+200            -> Prometheus metrics (http_requests_total, python_info, ...)
+```
+
+Inbound rules open to 0.0.0.0/0 after the deployment: 0.
