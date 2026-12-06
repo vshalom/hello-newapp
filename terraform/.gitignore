@@ -1,0 +1,16 @@
+# Terraform working files
+.terraform/
+crash.log
+*.tfplan
+
+# State holds the generated private key and the IP address: never commit it
+*.tfstate
+*.tfstate.*
+
+# The private SSH key and local variable files
+*.pem
+terraform.tfvars
+*.auto.tfvars
+
+# Evidence files may contain the instance IP
+evidence-*.local.txt
